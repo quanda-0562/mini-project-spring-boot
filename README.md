@@ -2,7 +2,20 @@
 
 ## Module 1 · Lab 1
 
-Project `employee-management` dùng JDK 25 (LTS), Maven, Spring Boot 4.2.0 và Spring Web.
+### Spring Boot, Starter và Auto-Configuration
+
+- **Spring Boot** giúp khởi động ứng dụng Spring với cấu hình mặc định và máy chủ nhúng.
+- **Starter** gom các dependency cho một nhóm chức năng. Project dùng `spring-boot-starter-webmvc` để xây dựng REST API bằng Spring MVC với Tomcat nhúng.
+- **Auto-Configuration** tự cấu hình các thành phần dựa trên dependency và các thiết lập của ứng dụng. Trong lab này, `@SpringBootApplication` bật cơ chế đó để Spring Boot cấu hình Spring MVC và Tomcat.
+
+### Spring Initializr và cấu trúc project
+
+Project `employee-management` được tạo bằng Spring Initializr với Maven, Java, Spring Boot 4.2.0 và Spring Web. Project hiện dùng JDK 25 (LTS).
+
+- `pom.xml` khai báo phiên bản Java, dependency và plugin Maven.
+- `src/main/java/com/example/employeemanagement/` chứa `EmployeeManagementApplication.java` để khởi động ứng dụng và `HelloController.java` để xử lý `GET /hello`.
+- `src/main/resources/application.properties` chứa cấu hình ứng dụng.
+- `src/test/java/` chứa bài kiểm thử khởi động Spring context.
 
 ### Chạy bằng Docker
 
@@ -31,3 +44,18 @@ Nếu máy có nhiều JDK, hãy trỏ `JAVA_HOME` đến JDK 25 trước khi ch
 ```sh
 ./mvnw spring-boot:run
 ```
+
+## Module 2 · Custom Bean & IoC
+
+- **Bean** là đối tượng do Spring quản lý. **IoC Container** tạo bean và cung cấp các dependency mà bean cần.
+- **`@Component`** đánh dấu thành phần tổng quát cho component scan. **`@Service`** dùng cho lớp xử lý nghiệp vụ, còn **`@Repository`** dùng cho lớp truy xuất dữ liệu.
+- **`@Bean`** trên một phương thức trong lớp **`@Configuration`** đăng ký đối tượng mà phương thức trả về. Lab dùng cách này để đăng ký `Clock.systemUTC()`.
+- **Constructor injection** khai báo các dependency bắt buộc trong constructor. Spring tự inject khi lớp chỉ có một constructor, nên có thể bỏ `@Autowired` trong trường hợp này.
+
+`EmployeeCodeController` nhận `UtilityService`, và service nhận bean `Clock` để lấy ngày UTC khi tạo mã. Sau khi chạy ứng dụng, thử:
+
+```sh
+curl -i -X POST http://localhost:8080/employee-codes
+```
+
+API trả HTTP `200 OK` và mã dạng `EMP-yyyyMMdd-<UUID>`. API chỉ sinh mã, chưa lưu nhân viên.
