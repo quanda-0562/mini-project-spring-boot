@@ -59,3 +59,22 @@ curl -i -X POST http://localhost:8080/employee-codes
 ```
 
 API trả HTTP `200 OK` và mã dạng `EMP-yyyyMMdd-<UUID>`. API chỉ sinh mã, chưa lưu nhân viên.
+
+## Module 3 · REST API cơ bản
+
+`@RestController` trả dữ liệu JSON. `@RequestMapping("/employees")` đặt đường dẫn chung cho các phương thức dùng `@GetMapping` và `@PostMapping`.
+
+- `GET /employees` trả danh sách nhân viên. Tham số `?name=an` dùng `@RequestParam` để lọc theo một phần tên, không phân biệt hoa thường.
+- `GET /employees/{code}` dùng `@PathVariable` để lấy mã nhân viên. `ResponseEntity` trả `200 OK` khi tìm thấy hoặc `404 Not Found` khi mã chưa tồn tại.
+- `POST /employees` dùng `@RequestBody` để đọc JSON có `name` và `email`. API sinh mã, lưu nhân viên và dùng `ResponseEntity` trả `201 Created` kèm header `Location` trỏ đến nhân viên vừa tạo. Tên hoặc email trống trả `400 Bad Request`.
+
+Dữ liệu nằm trong bộ nhớ và sẽ mất khi ứng dụng khởi động lại. Sau khi chạy ứng dụng, thử tạo và đọc danh sách:
+
+```sh
+curl -i http://localhost:8080/employees \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Nguyen An","email":"an@example.com"}'
+curl -i 'http://localhost:8080/employees?name=an'
+```
+
+Dùng URL trong header `Location` của phản hồi tạo để lấy thông tin nhân viên theo mã.
