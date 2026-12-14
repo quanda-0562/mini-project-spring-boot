@@ -39,6 +39,7 @@ API `GET /hello` trả về HTTP `200 OK` với nội dung `Hello, World!`.
 
 ### Chạy trực tiếp bằng Maven
 
+Khởi động PostgreSQL bằng `docker compose up -d --wait db` trước khi chạy Maven.
 Nếu máy có nhiều JDK, hãy trỏ `JAVA_HOME` đến JDK 25 trước khi chạy:
 
 ```sh
@@ -68,7 +69,7 @@ API trả HTTP `200 OK` và mã dạng `EMP-yyyyMMdd-<UUID>`. API chỉ sinh mã
 - `GET /employees/{code}` dùng `@PathVariable` để lấy mã nhân viên. `ResponseEntity` trả `200 OK` khi tìm thấy hoặc `404 Not Found` khi mã chưa tồn tại.
 - `POST /employees` dùng `@RequestBody` để đọc JSON có `name` và `email`. API sinh mã, lưu nhân viên và dùng `ResponseEntity` trả `201 Created` kèm header `Location` trỏ đến nhân viên vừa tạo. Tên hoặc email trống trả `400 Bad Request`.
 
-Dữ liệu nằm trong bộ nhớ và sẽ mất khi ứng dụng khởi động lại. Sau khi chạy ứng dụng, thử tạo và đọc danh sách:
+Trong Lab 3, dữ liệu nằm trong bộ nhớ. Từ Lab 4, các API này lưu dữ liệu vào PostgreSQL. Sau khi chạy ứng dụng, thử tạo và đọc danh sách:
 
 ```sh
 curl -i http://localhost:8080/employees \
@@ -78,3 +79,28 @@ curl -i 'http://localhost:8080/employees?name=an'
 ```
 
 Dùng URL trong header `Location` của phản hồi tạo để lấy thông tin nhân viên theo mã.
+
+## Module 4 · Spring Data JPA và PostgreSQL
+
+`docker compose up --build` khởi động cả ứng dụng và PostgreSQL. Compose lưu dữ liệu trong volume `postgres-data`. Khi chạy trực tiếp bằng Maven, ứng dụng kết nối PostgreSQL ở `localhost:5433`. Có thể cấu hình kết nối bằng `DB_URL`, `DB_USER` và `DB_PASSWORD`.
+
+`schema.sql` tạo hai bảng `employee` và `department`. Khóa ngoại `employee.department_id` ánh xạ qua `@ManyToOne`, nên nhiều nhân viên có thể thuộc cùng một phòng ban. `data.sql` tạo sẵn ba phòng ban. Hai repository kế thừa `JpaRepository`. Hibernate kiểm tra schema khi khởi động.
+
+| API | Kết quả |
+| --- | --- |
+| `GET /departments` | Liệt kê phòng ban và ID để dùng trong request. |
+| `POST /employees` | Tạo nhân viên từ `name`, `email` và `departmentId` tùy chọn. Trả `201` kèm `Location`. |
+| `GET /employees/{code}` | Xem nhân viên theo mã. |
+| `GET /employees?name=an&department=eng` | Lọc theo một phần tên nhân viên, tên phòng ban hoặc cả hai. |
+| `PUT /employees/{code}` | Cập nhật toàn bộ thông tin từ cùng cấu trúc JSON như POST. Bỏ qua `departmentId` hoặc gửi `null` để gỡ phòng ban. |
+| `DELETE /employees/{code}` | Xóa nhân viên và trả `204`. |
+
+Lấy ID phòng ban trước, rồi thay `1` trong ví dụ bằng ID tìm được:
+
+```sh
+curl http://localhost:8080/departments
+curl -i http://localhost:8080/employees \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Nguyen An","email":"an@example.com","departmentId":1}'
+curl 'http://localhost:8080/employees?department=engineering'
+```
