@@ -3,7 +3,11 @@ package com.example.employeemanagement;
 import java.net.URI;
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindException;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,11 +37,13 @@ public class EmployeeController {
 
     @GetMapping("/{code}")
     public ResponseEntity<EmployeeResponse> findByCode(@PathVariable String code) {
-        return ResponseEntity.of(employeeService.findByCode(code));
+        return ResponseEntity.ok(employeeService.findByCode(code));
     }
 
     @PostMapping
-    public ResponseEntity<EmployeeResponse> create(@RequestBody CreateEmployeeRequest request) {
+    public ResponseEntity<EmployeeResponse> create(@Valid @RequestBody CreateEmployeeRequest request,
+                                                   BindingResult result) throws BindException {
+        requireValid(result);
         EmployeeResponse employee = employeeService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .pathSegment(employee.code())
@@ -47,7 +53,9 @@ public class EmployeeController {
     }
 
     @PutMapping("/{code}")
-    public EmployeeResponse update(@PathVariable String code, @RequestBody CreateEmployeeRequest request) {
+    public EmployeeResponse update(@PathVariable String code, @Valid @RequestBody CreateEmployeeRequest request,
+                                   BindingResult result) throws BindException {
+        requireValid(result);
         return employeeService.update(code, request);
     }
 
@@ -55,5 +63,11 @@ public class EmployeeController {
     public ResponseEntity<Void> delete(@PathVariable String code) {
         employeeService.delete(code);
         return ResponseEntity.noContent().build();
+    }
+
+    private void requireValid(BindingResult result) throws BindException {
+        if (result.hasErrors()) {
+            throw new BindException(result);
+        }
     }
 }

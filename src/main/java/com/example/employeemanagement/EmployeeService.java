@@ -1,7 +1,6 @@
 package com.example.employeemanagement;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,23 +30,21 @@ public class EmployeeService {
         return matches.stream().map(Employee::toResponse).toList();
     }
 
-    public Optional<EmployeeResponse> findByCode(String code) {
-        return employees.findByCode(code).map(Employee::toResponse);
+    public EmployeeResponse findByCode(String code) {
+        return requireEmployee(code).toResponse();
     }
 
     @Transactional
     public EmployeeResponse create(CreateEmployeeRequest request) {
-        validate(request);
-        Employee employee = new Employee(utilityService.generateEmployeeCode(), request.name().strip(),
-                request.email().strip(), findDepartment(request.departmentId()));
+        Employee employee = new Employee(utilityService.generateEmployeeCode(), request.name(),
+                request.email(), findDepartment(request.departmentId()));
         return employees.save(employee).toResponse();
     }
 
     @Transactional
     public EmployeeResponse update(String code, CreateEmployeeRequest request) {
         Employee employee = requireEmployee(code);
-        validate(request);
-        employee.update(request.name().strip(), request.email().strip(), findDepartment(request.departmentId()));
+        employee.update(request.name(), request.email(), findDepartment(request.departmentId()));
         return employee.toResponse();
     }
 
@@ -67,17 +64,5 @@ public class EmployeeService {
         }
         return departments.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown departmentId"));
-    }
-
-    private void validate(CreateEmployeeRequest request) {
-        if (invalidText(request.name()) || invalidText(request.email())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "name and email must contain 1 to 255 characters");
-        }
-    }
-
-    private boolean invalidText(String value) {
-        String cleaned = value == null ? "" : value.strip();
-        return cleaned.isEmpty() || cleaned.codePointCount(0, cleaned.length()) > 255;
     }
 }

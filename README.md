@@ -104,3 +104,20 @@ curl -i http://localhost:8080/employees \
   -d '{"name":"Nguyen An","email":"an@example.com","departmentId":1}'
 curl 'http://localhost:8080/employees?department=engineering'
 ```
+
+## Module 5 · Validation và xử lý lỗi
+
+`POST /employees` và `PUT /employees/{code}` kiểm tra dữ liệu bằng Bean Validation. `@NotNull` kiểm tra có giá trị. Lab dùng `@NotBlank` để kiểm tra cả giá trị thiếu lẫn chuỗi trắng, `@Size` để giới hạn tên và email ở 255 ký tự, và `@Email` để kiểm tra định dạng email.
+
+`@Valid` kích hoạt validation và `BindingResult` chứa các lỗi theo trường. `@ControllerAdvice` trả phản hồi lỗi theo dạng Problem Details (`application/problem+json`).
+
+- `400 Bad Request` với dữ liệu không hợp lệ. Phản hồi validation có mảng `errors` gồm `field` và `message`.
+- `400 Bad Request` với JSON sai cú pháp, thiếu body hoặc sai kiểu dữ liệu. Trường `detail` mô tả định dạng cần gửi.
+- `404 Not Found` với mã nhân viên không tồn tại khi xem, cập nhật bằng dữ liệu hợp lệ hoặc xóa.
+
+```sh
+curl -i http://localhost:8080/employees \
+  -H 'Content-Type: application/json' \
+  -d '{"name":" ","email":"invalid-email"}'
+curl -i http://localhost:8080/employees/unknown-code
+```
